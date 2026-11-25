@@ -61,6 +61,17 @@ export interface ChatResult {
   timings: ChatTimings;
 }
 
+/** Milestones reported while a question is answered, for streaming progress to the UI. */
+export type ChatProgress =
+  | { stage: "retrieving" }
+  | { stage: "generating"; round: number }
+  | { stage: "searching"; query: string }
+  | { stage: "calculating"; tool: string };
+
+export interface AnswerOptions {
+  onProgress?: (progress: ChatProgress) => void;
+}
+
 export interface ChatTimings {
   /** Query embeddings (including waits for the Voyage rate limiter) plus vector searches, follow-up searches included. */
   retrievalMs: number;
@@ -85,8 +96,13 @@ function addUsage(total: ChatUsage, usage: Anthropic.Usage): void {
   total.cacheCreationInputTokens += add.cacheCreationInputTokens;
 }
 
-export async function answerQuestion(question: string, documentIds?: readonly string[]): Promise<ChatResult> {
+export async function answerQuestion(
+  question: string,
+  documentIds?: readonly string[],
+  { onProgress = () => {} }: AnswerOptions = {},
+): Promise<ChatResult> {
   const startedAt = performance.now();
+  onProgress({ stage: "retrieving" });
   const { embeddings, totalTokens: embeddingTokens } = await embedQuery(question);
   const chunks = await searchChunks(embeddings[0]!, { limit: TOP_K, documentIds });
   const retrievedAt = performance.now();
@@ -135,6 +151,8 @@ export async function answerQuestion(question: string, documentIds?: readonly st
       const error = `search limit of ${MAX_SEARCHES} reached; answer with the excerpts you have`;
       return { type: "tool_result", tool_use_id: block.id, content: error, is_error: true };
     }
+    const query = (block.input as { query?: unknown }).query;
+    onProgress({ stage: "searching", query: typeof query === "string" ? query : "" });
     const searchStartedAt = performance.now();
     const result = await runSearchTool(block.input, { documentIds, seenChunkIds });
     searchMs += performance.now() - searchStartedAt;
@@ -148,6 +166,7 @@ export async function answerQuestion(question: string, documentIds?: readonly st
   }
 
   for (let round = 0; ; round++) {
+    onProgress({ stage: "generating", round });
     const response = await anthropic.messages.create({
       model: env.ANTHROPIC_MODEL,
       max_tokens: 16_000,
@@ -194,6 +213,7 @@ export async function answerQuestion(question: string, documentIds?: readonly st
         results.push(await search(block));
         continue;
       }
+      onProgress({ stage: "calculating", tool: block.name });
       const run = runTool(block.name, block.input);
       calculations.push(run);
       results.push(

@@ -1,4 +1,7 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import Fastify from "fastify";
+import fastifyStatic from "@fastify/static";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import {
@@ -46,6 +49,14 @@ await app.register(healthRoutes);
 await app.register(documentRoutes);
 await app.register(chatRoutes);
 await app.register(metricsRoutes);
+
+// The Vue UI, once built (npm run build). In development Vite serves it with an /api proxy.
+const webDist = fileURLToPath(new URL("../web/dist/", import.meta.url));
+if (existsSync(webDist)) {
+  await app.register(fastifyStatic, { root: webDist });
+} else {
+  app.log.info("web/dist not found; run `npm run build` to serve the UI from this server");
+}
 
 app.addHook("onClose", async () => {
   await pool.end();

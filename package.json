@@ -4,11 +4,15 @@
   "description": "AI research assistant for Indonesian bond prospectuses (RAG + tool use)",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/server.ts",
+    "dev:web": "npm --prefix web run dev",
     "smoke": "tsx --env-file=.env scripts/smoke.ts",
     "migrate": "tsx --env-file=.env scripts/migrate.ts",
     "eval": "tsx --env-file=.env scripts/eval.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "tsx --test \"src/**/*.test.ts\""
+    "typecheck": "tsc --noEmit && npm --prefix web run typecheck",
+    "test": "tsx --test \"src/**/*.test.ts\" \"web/src/**/*.test.ts\"",
+    "build": "npm --prefix web run build",
+    "start": "NODE_ENV=production tsx --env-file=.env src/server.ts",
+    "postinstall": "npm --prefix web install"
   },
   "keywords": [],
   "author": "",
@@ -21,6 +25,7 @@
     "@anthropic-ai/sdk": "^1.13.0",
     "@fastify/multipart": "^10.1.9",
     "@fastify/rate-limit": "^11.3.0",
+    "@fastify/static": "^10.1.12",
     "@fastify/swagger": "^9.9.5",
     "@fastify/swagger-ui": "^6.1.5",
     "fastify": "^5.12.8",

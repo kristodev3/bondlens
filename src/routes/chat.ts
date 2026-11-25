@@ -1,9 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import type { FastifyRequest } from "fastify";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { env } from "../config.js";
 import { VoyageError } from "../lib/voyage.js";
-import { answerQuestion } from "../services/chat.js";
+import { answerQuestion, type AnswerOptions, type ChatResult } from "../services/chat.js";
 import { nextUtcMidnight, recordChatRequest, spentTodayUsd, type ChatRequestLog } from "../services/metrics.js";
 import { ErrorResponse } from "./schemas.js";
 
@@ -83,6 +84,83 @@ const ChatResponse = z.object({
   }),
 });
 
+type ErrorBody = z.infer<typeof ErrorResponse>;
+
+type ChatOutcome =
+  | { ok: true; result: ChatResult }
+  | { ok: false; status: 502 | 503; headers: Record<string, string>; body: ErrorBody };
+
+/** The daily cost cap, as a ready-to-send 503, or null while there is budget left. */
+async function budgetExceeded(): Promise<Extract<ChatOutcome, { ok: false }> | null> {
+  // Checked before each request, so concurrent requests can overshoot the cap by a
+  // few cents; acceptable for a demo budget.
+  if ((await spentTodayUsd()) < env.DAILY_COST_CAP_USD) return null;
+  const resetAt = nextUtcMidnight();
+  return {
+    ok: false,
+    status: 503,
+    headers: { "Retry-After": String(Math.ceil((resetAt.getTime() - Date.now()) / 1000)) },
+    body: {
+      error: "daily_budget_exceeded",
+      message: `The demo's daily AI budget is used up; it resets at ${resetAt.toISOString()}`,
+    },
+  };
+}
+
+/**
+ * Answers one question and records it in chat_requests. Upstream AI failures become
+ * 502/503 outcomes; anything else is rethrown.
+ */
+async function answerAndLog(
+  request: FastifyRequest,
+  { question, documentIds }: z.infer<typeof ChatRequest>,
+  options: AnswerOptions = {},
+): Promise<ChatOutcome> {
+  const startedAt = performance.now();
+  const log = (entry: Partial<ChatRequestLog> & Pick<ChatRequestLog, "outcome">) =>
+    recordChatRequest({ ...emptyLog(question, startedAt), ...entry }).catch((err: unknown) =>
+      request.log.error({ err }, "failed to record chat metrics"),
+    );
+
+  try {
+    const result = await answerQuestion(question, documentIds, options);
+    await log({
+      outcome: result.stopReason === "refusal" ? "refused" : result.found ? "answered" : "not_found",
+      model: result.model,
+      ...result.usage,
+      costUsd: result.costUsd,
+      latencyMs: result.latencyMs,
+      ...result.timings,
+    });
+    return { ok: true, result };
+  } catch (err) {
+    if (err instanceof Anthropic.RateLimitError || (err instanceof VoyageError && err.status === 429)) {
+      request.log.warn({ err }, "upstream AI service rate limited");
+      await log({ outcome: "rate_limited" });
+      return {
+        ok: false,
+        status: 503,
+        headers: { "Retry-After": "60" },
+        body: { error: "rate_limited", message: "Too many requests to an AI service; please retry in a minute" },
+      };
+    }
+    await log({ outcome: "error" });
+    if (err instanceof Anthropic.APIError || err instanceof VoyageError) {
+      request.log.error({ err }, "upstream AI service failed");
+      return {
+        ok: false,
+        status: 502,
+        headers: {},
+        body: { error: "upstream_unavailable", message: "An AI service is unavailable; please try again shortly" },
+      };
+    }
+    throw err;
+  }
+}
+
+/** Comment lines keep proxies from closing the stream during long rate-limit waits. */
+const SSE_KEEPALIVE_MS = 15_000;
+
 export const chatRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     "/api/chat",
@@ -96,55 +174,59 @@ export const chatRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const { question, documentIds } = request.body;
+      const outcome = (await budgetExceeded()) ?? (await answerAndLog(request, request.body));
+      if (outcome.ok) return outcome.result;
+      return reply.code(outcome.status).headers(outcome.headers).send(outcome.body);
+    },
+  );
 
-      // Checked before each request, so concurrent requests can overshoot the cap by a
-      // few cents; acceptable for a demo budget.
-      if ((await spentTodayUsd()) >= env.DAILY_COST_CAP_USD) {
-        const resetAt = nextUtcMidnight();
-        return reply
-          .code(503)
-          .header("Retry-After", String(Math.ceil((resetAt.getTime() - Date.now()) / 1000)))
-          .send({
-            error: "daily_budget_exceeded",
-            message: `The demo's daily AI budget is used up; it resets at ${resetAt.toISOString()}`,
-          });
-      }
+  app.post(
+    "/api/chat/stream",
+    {
+      config: { rateLimit: { max: 30, timeWindow: "10 minutes" } },
+      schema: {
+        tags: ["chat"],
+        summary: "Ask a question and stream progress as server-sent events",
+        description: [
+          "Same request and answer as POST /api/chat, sent as `text/event-stream`:",
+          "`progress` events ({stage: retrieving | generating | searching | calculating, ...}),",
+          "then one `result` event (the /api/chat response body) or one `error` event ({error, message}).",
+          "The daily budget check happens before the stream starts and returns a plain 503.",
+        ].join(" "),
+        body: ChatRequest,
+        produces: ["text/event-stream"],
+        response: { 503: ErrorResponse },
+      },
+    },
+    async (request, reply) => {
+      const exceeded = await budgetExceeded();
+      if (exceeded) return reply.code(503).headers(exceeded.headers).send(exceeded.body);
 
-      const startedAt = performance.now();
-      const log = (entry: Partial<ChatRequestLog> & Pick<ChatRequestLog, "outcome">) =>
-        recordChatRequest({ ...emptyLog(question, startedAt), ...entry }).catch((err: unknown) =>
-          request.log.error({ err }, "failed to record chat metrics"),
-        );
+      // From here on the handler writes the response itself.
+      reply.hijack();
+      reply.raw.writeHead(200, {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no",
+      });
+      const send = (event: string, data: unknown) => {
+        if (!reply.raw.writableEnded) reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      };
+      const keepalive = setInterval(() => reply.raw.write(": keepalive\n\n"), SSE_KEEPALIVE_MS);
 
+      // A closed tab does not cancel the work: it finishes and is still logged and billed.
       try {
-        const result = await answerQuestion(question, documentIds);
-        await log({
-          outcome: result.stopReason === "refusal" ? "refused" : result.found ? "answered" : "not_found",
-          model: result.model,
-          ...result.usage,
-          costUsd: result.costUsd,
-          latencyMs: result.latencyMs,
-          ...result.timings,
-        });
-        return result;
+        const outcome = await answerAndLog(request, request.body, { onProgress: (p) => send("progress", p) });
+        // Parse so the streamed body has exactly the documented /api/chat shape.
+        if (outcome.ok) send("result", ChatResponse.parse(outcome.result));
+        else send("error", outcome.body);
       } catch (err) {
-        if (err instanceof Anthropic.RateLimitError || (err instanceof VoyageError && err.status === 429)) {
-          request.log.warn({ err }, "upstream AI service rate limited");
-          await log({ outcome: "rate_limited" });
-          return reply
-            .code(503)
-            .header("Retry-After", "60")
-            .send({ error: "rate_limited", message: "Too many requests to an AI service; please retry in a minute" });
-        }
-        await log({ outcome: "error" });
-        if (err instanceof Anthropic.APIError || err instanceof VoyageError) {
-          request.log.error({ err }, "upstream AI service failed");
-          return reply
-            .code(502)
-            .send({ error: "upstream_unavailable", message: "An AI service is unavailable; please try again shortly" });
-        }
-        throw err;
+        request.log.error({ err }, "chat stream failed");
+        send("error", { error: "internal_error", message: "Something went wrong; please try again" });
+      } finally {
+        clearInterval(keepalive);
+        reply.raw.end();
       }
     },
   );

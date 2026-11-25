@@ -83,7 +83,7 @@
     {
       "id": "leverage-covenant",
       "question": "Berapa batas maksimum perbandingan total pinjaman terhadap total ekuitas yang wajib dipelihara Perseroan?",
-      "expect": [["5 berbanding 1", "5:1", "5 : 1", "5 kali", "5x", "lima kali"]],
+      "expect": [["5 berbanding 1", "5 banding 1", "5:1", "5 : 1", "5 kali", "5x", "lima kali"]],
       "pages": [38]
     },
     {

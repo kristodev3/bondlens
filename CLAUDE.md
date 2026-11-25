@@ -9,21 +9,24 @@ AI research assistant for Indonesian bond prospectuses. Portfolio project demons
 - PostgreSQL 17 + pgvector via Docker Compose (host port from `DB_PORT`, default 5434)
 - Anthropic TypeScript SDK (model from `ANTHROPIC_MODEL`, Haiku in dev)
 - Voyage AI embeddings via REST `fetch` (model from `VOYAGE_MODEL`, default voyage-4-lite)
-- Frontend (later): Vue 3 + Vite in `web/`, built and served by Fastify in production
+- Frontend: Vue 3 + Vite in `web/` (own package.json, TypeScript 5.9 because vue-tsc needs the classic TS API), built to `web/dist` and served by Fastify (`@fastify/static`) when that folder exists
 
 ## Commands
 - `docker compose up -d`: start the database
 - `npm run dev`: dev server (tsx watch, loads .env)
+- `npm run dev:web`: Vite dev server on :5173, proxies `/api` to :3000
+- `npm run build` / `npm start`: build the UI, then serve API + UI from one process
 - `npm run migrate`: apply `db/migrations/*.sql` (tracked in `schema_migrations`)
-- `npm run typecheck`
-- `npm test`: unit tests (`node:test`, `src/**/*.test.ts`); keep tested modules free of config/I/O imports
+- `npm run typecheck`: backend (tsc) and UI (vue-tsc)
+- `npm test`: unit tests (`node:test`, `src/**/*.test.ts` and `web/src/**/*.test.ts`); keep tested modules free of config/I/O imports
 - `npm run smoke`: verify Claude and Voyage connectivity
 - `npm run eval [-- --only id1,id2]`: run `eval/dataset.json` through the real chat pipeline (needs the prospectus uploaded and ready); full results go to `eval/results/` (gitignored). ~10 min on the Voyage free tier, ~$0.03 per run
 
 ## Layout
 - `src/lib/`: thin clients and pure utilities (PDF, chunking, Voyage, Anthropic)
 - `src/services/`: ingestion (background queue), retrieval (pgvector), chat, citations (pure)
-- `src/routes/`: Fastify route plugins with Zod schemas
+- `src/routes/`: Fastify route plugins with Zod schemas; `POST /api/chat/stream` is the SSE variant of `/api/chat` used by the UI (progress events, then one result or error event)
+- `web/src/`: `api.ts` (typed client mirroring the route schemas, SSE reader over fetch), `lib/answer.ts` (escape-first Markdown + citation buttons, tested), views for Ask / Documents / Metrics
 - `eval/dataset.json`: Q&A cases with expected facts (any-of alternatives) and PDF page numbers; graded deterministically by `src/lib/grading.ts`, no LLM judge
 - `src/lib/pricing.ts`: Claude USD prices per model, shared by eval and monitoring
 - `src/lib/bond-math.ts`: pure bond math (coupon schedule, accrued interest, YTM by bisection, duration); `src/lib/bond-tools.ts`: Zod schemas -> Claude tool definitions + `runTool` dispatcher
@@ -66,4 +69,4 @@ AI research assistant for Indonesian bond prospectuses. Portfolio project demons
 - [x] Repo bootstrap, Docker Compose + pgvector, env config
 - [x] Fastify server + /health, smoke test, Swagger UI at /docs (Night 1)
 - [x] Ingestion + RAG + citations (Night 2): document API, background ingestion, `/api/chat` (non-streaming; SSE planned with the UI)
-- [ ] Tool use + eval + metrics + Vue UI (Night 3): tool use, eval, metrics, prompt caching done; Vue UI pending
+- [x] Tool use + eval + metrics + prompt caching + Vue UI (Night 3)
