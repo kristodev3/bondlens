@@ -13,6 +13,7 @@ import rateLimit from "@fastify/rate-limit";
 import { chatRoutes } from "./routes/chat.js";
 import { documentRoutes } from "./routes/documents.js";
 import { healthRoutes } from "./routes/health.js";
+import { metricsRoutes } from "./routes/metrics.js";
 import { failInterruptedIngestions } from "./services/ingestion.js";
 
 const app = Fastify({
@@ -44,6 +45,7 @@ await app.register(rateLimit, { global: false });
 await app.register(healthRoutes);
 await app.register(documentRoutes);
 await app.register(chatRoutes);
+await app.register(metricsRoutes);
 
 app.addHook("onClose", async () => {
   await pool.end();

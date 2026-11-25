@@ -6,6 +6,7 @@
     "dev": "tsx watch --env-file=.env src/server.ts",
     "smoke": "tsx --env-file=.env scripts/smoke.ts",
     "migrate": "tsx --env-file=.env scripts/migrate.ts",
+    "eval": "tsx --env-file=.env scripts/eval.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test \"src/**/*.test.ts\""
   },

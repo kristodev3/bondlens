@@ -1,0 +1,173 @@
+{
+  "document": "Prospektus Obligasi I Adhi Commuter Properti Tahun 2021",
+  "notes": "pages are PDF page numbers (as shown by a PDF viewer), not the printed page numbers. expect: every group must match; a group matches when the answer contains any of its alternatives (case-insensitive).",
+  "cases": [
+    {
+      "id": "coupon-rates",
+      "question": "Berapa tingkat bunga obligasi Seri A dan Seri B?",
+      "expect": [["10,50%", "10,5%"], ["11,00%", "11%"]],
+      "pages": [1, 23, 24]
+    },
+    {
+      "id": "maturity-dates",
+      "question": "Kapan tanggal jatuh tempo obligasi Seri A dan Seri B?",
+      "expect": [["27 mei 2022"], ["20 mei 2024"]],
+      "pages": [1, 23, 24, 25]
+    },
+    {
+      "id": "series-principal",
+      "question": "Berapa jumlah pokok obligasi Seri A dan Seri B yang dijamin secara kesanggupan penuh?",
+      "expect": [["328.000.000.000", "328 miliar"], ["9.000.000.000", "9 miliar"]],
+      "pages": [1, 23, 24, 192]
+    },
+    {
+      "id": "issue-size-best-effort",
+      "question": "Berapa jumlah pokok maksimal obligasi yang ditawarkan, dan berapa bagian yang dijamin secara kesanggupan terbaik (best effort)?",
+      "expect": [["500.000.000.000", "500 miliar"], ["163.000.000.000", "163 miliar"]],
+      "pages": [1, 23, 24, 192]
+    },
+    {
+      "id": "coupon-schedule",
+      "question": "Seberapa sering bunga obligasi dibayarkan dan kapan pembayaran bunga pertama?",
+      "expect": [["3 bulan", "tiga bulan", "triwulan", "kuartal"], ["20 agustus 2021"]],
+      "pages": [1, 23, 24, 25]
+    },
+    {
+      "id": "day-count",
+      "question": "Bagaimana konvensi perhitungan hari yang dipakai untuk menghitung bunga obligasi?",
+      "expect": [["360"], ["30"]],
+      "pages": [25]
+    },
+    {
+      "id": "rating",
+      "question": "Apa peringkat obligasi ini, siapa pemeringkatnya, dan sampai kapan peringkat itu berlaku?",
+      "expect": [["idbbb"], ["pefindo", "pemeringkat efek indonesia"], ["1 februari 2022"]],
+      "pages": [26]
+    },
+    {
+      "id": "trustee",
+      "question": "Siapa wali amanat obligasi ini?",
+      "expect": [["bank pembangunan daerah jawa barat dan banten", "bank bjb"]],
+      "pages": [1, 29, 42, 195, 196]
+    },
+    {
+      "id": "underwriter-share",
+      "question": "Siapa penjamin pelaksana emisi obligasi dan berapa persen porsi penjaminannya?",
+      "expect": [["sucor"], ["88,43%"]],
+      "pages": [192]
+    },
+    {
+      "id": "minimum-order",
+      "question": "Berapa jumlah minimum pemesanan obligasi?",
+      "expect": [["5.000.000", "5 juta"]],
+      "pages": [26, 207]
+    },
+    {
+      "id": "collateral",
+      "question": "Apakah obligasi ini dijamin dengan jaminan khusus?",
+      "expect": [["1131"], ["1132"]],
+      "pages": [1, 26]
+    },
+    {
+      "id": "sinking-fund",
+      "question": "Apakah Perseroan menyisihkan dana pelunasan (sinking fund) untuk obligasi ini, dan apa alasannya?",
+      "expect": [["tidak"], ["optimal", "maksimal"]],
+      "pages": [26]
+    },
+    {
+      "id": "late-payment-penalty",
+      "question": "Berapa denda jika Perseroan terlambat membayar bunga atau pokok obligasi?",
+      "expect": [["1%"]],
+      "pages": [30]
+    },
+    {
+      "id": "leverage-covenant",
+      "question": "Berapa batas maksimum perbandingan total pinjaman terhadap total ekuitas yang wajib dipelihara Perseroan?",
+      "expect": [["5 berbanding 1", "5:1", "5 : 1", "5 kali", "5x", "lima kali"]],
+      "pages": [38]
+    },
+    {
+      "id": "rating-downgrade",
+      "question": "Apa kewajiban Perseroan jika peringkat obligasi turun di bawah idBBB?",
+      "expect": [["kali bunga", "kali pembayaran bunga"], ["rekening penampungan", "escrow"]],
+      "pages": [39]
+    },
+    {
+      "id": "use-of-proceeds",
+      "question": "Dana hasil penawaran umum obligasi akan digunakan untuk apa saja?",
+      "expect": [["56%"], ["18%"], ["8%"], ["bogor"], ["depok"], ["tangerang"], ["bekasi"]],
+      "pages": [43]
+    },
+    {
+      "id": "issuance-cost",
+      "question": "Berapa total biaya emisi obligasi sebagai persentase dari nilai emisi?",
+      "expect": [["1,192%"]],
+      "pages": [43]
+    },
+    {
+      "id": "coupon-tax",
+      "question": "Berapa tarif pajak penghasilan final atas bunga obligasi bagi wajib pajak dalam negeri dan wajib pajak luar negeri?",
+      "expect": [["15%"], ["20%"]],
+      "pages": [191]
+    },
+    {
+      "id": "buyback",
+      "question": "Kapan Perseroan paling cepat boleh melakukan pembelian kembali (buyback) obligasi?",
+      "expect": [["1 (satu) tahun", "satu tahun", "1 tahun"]],
+      "pages": [1, 30]
+    },
+    {
+      "id": "rupo-threshold",
+      "question": "Berapa persen kepemilikan obligasi yang diperlukan pemegang obligasi untuk meminta diselenggarakannya RUPO?",
+      "expect": [["20%"]],
+      "pages": [30, 32]
+    },
+    {
+      "id": "auditor",
+      "question": "Siapa kantor akuntan publik dalam penawaran umum ini?",
+      "expect": [["amir abdi jusuf"]],
+      "pages": [193]
+    },
+    {
+      "id": "founding-date",
+      "question": "Kapan PT Adhi Commuter Properti didirikan?",
+      "expect": [["9 maret 2018"]],
+      "pages": [14, 55, 77]
+    },
+    {
+      "id": "english-series-b",
+      "question": "What is the coupon rate of the Series B bonds and when do they mature?",
+      "expect": [["11%", "11.00%", "11,00%"], ["2024"]],
+      "pages": [1, 23, 24, 25]
+    },
+    {
+      "id": "calc-yield-series-b",
+      "question": "Jika saya membeli obligasi Seri B pada 20 Mei 2022 dengan harga 98, berapa yield to maturity-nya?",
+      "expect": [["12,14", "12.14", "12,1%", "12.1%"]],
+      "pages": [1, 23, 24, 25],
+      "tools": ["calculateYield"]
+    },
+    {
+      "id": "calc-accrued-series-b",
+      "question": "Berapa bunga berjalan obligasi Seri B dengan pokok Rp1.000.000.000 jika dibeli pada 5 Juli 2022?",
+      "expect": [["13.750.000", "13,75 juta", "13,750,000", "13.75 juta"]],
+      "pages": [1, 23, 24, 25],
+      "tools": ["calculateAccruedInterest"]
+    },
+    {
+      "id": "not-found-share-price",
+      "question": "Berapa harga penutupan saham PT Adhi Karya di bursa kemarin?",
+      "notFound": true
+    },
+    {
+      "id": "not-found-other-bond",
+      "question": "Berapa tingkat bunga Obligasi II Adhi Commuter Properti Tahun 2023?",
+      "notFound": true
+    },
+    {
+      "id": "not-found-off-topic",
+      "question": "Siapa pemenang Piala Dunia FIFA 2022?",
+      "notFound": true
+    }
+  ]
+}

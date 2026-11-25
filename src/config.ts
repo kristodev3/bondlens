@@ -12,6 +12,8 @@ const EnvSchema = z.object({
   // without a payment method; raise them after adding one.
   VOYAGE_RPM: z.coerce.number().int().positive().default(3),
   VOYAGE_TPM: z.coerce.number().int().positive().default(10_000),
+  // /api/chat stops answering once today's Claude spend (UTC day) reaches this amount.
+  DAILY_COST_CAP_USD: z.coerce.number().positive().default(1),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
