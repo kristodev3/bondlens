@@ -79,7 +79,7 @@ process.once("SIGTERM", shutdown);
 try {
   const interrupted = await failInterruptedIngestions();
   if (interrupted > 0) app.log.warn({ count: interrupted }, "marked interrupted ingestions as failed");
-  await app.listen({ port: env.PORT, host: "0.0.0.0" });
+  await app.listen({ port: env.PORT, host: env.HOST });
 } catch (err) {
   app.log.error({ err }, "failed to start server");
   await pool.end().catch(() => {});

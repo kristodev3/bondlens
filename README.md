@@ -97,7 +97,7 @@ The one miss in the full run was the leverage covenant answer, which said "5 ban
 
 ## Known limitations
 
-- There is no authentication. Anyone who can reach the server can upload, rename, delete, and read documents, and the server listens on all network interfaces. Rate limits and the daily Claude cost cap restrain spending but are not access control, so put it behind access control before exposing it.
+- There is no authentication. Anyone who can reach the server can upload, rename, delete, and read documents, so it listens on `127.0.0.1` by default. Deploying it (including in a container) requires `HOST=0.0.0.0` and access control in front. Rate limits and the daily Claude cost cap restrain spending but are not access control.
 - Coupon dates are generated backward from the maturity date, so a bond with an irregular last period (for example Seri A in the eval prospectus: coupons on the 20th, maturity on 27 May) gets a wrong schedule.
 - Each question is answered on its own; there is no conversation memory between questions.
 - On the Voyage free tier, ingesting a 300-page prospectus takes about 25 minutes, and a question that triggers follow-up searches can take a minute.
