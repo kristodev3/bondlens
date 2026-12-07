@@ -115,4 +115,4 @@ web/            Vue 3 UI
 
 ## License
 
-MIT
+[MIT](LICENSE)

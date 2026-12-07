@@ -17,6 +17,12 @@ describe("costUsd", () => {
     close(cached, (10_000 * 0.1 * 0.1 + 10_000 * 0.1 * 1.25) / 1e6);
   });
 
+  it("uses each model's own cache read discount", () => {
+    const read = { inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 10_000, cacheCreationInputTokens: 0 };
+    close(costUsd("claude-sonnet-5-5", read), (10_000 * 2 * 0.05) / 1e6);
+    close(costUsd("claude-opus-5-5", read), (10_000 * 4 * 0.05) / 1e6);
+  });
+
   it("switches to long-context rates above the threshold", () => {
     const big = { ...usage, inputTokens: 100_001, outputTokens: 0 };
     close(costUsd("claude-haiku-5-5", big), (100_001 * 0.5) / 1e6);

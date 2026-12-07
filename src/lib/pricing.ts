@@ -11,20 +11,21 @@ export interface TokenUsage {
 interface Price {
   input: number;
   output: number;
+  /** Cache read price as a multiple of the input price. */
+  cacheRead: number;
   /** Prompts above this many tokens are billed at the long-context rates. */
   longContextThreshold?: number;
   longContext?: { input: number; output: number };
 }
 
 const PRICES: Record<string, Price> = {
-  "claude-haiku-5-5": { input: 0.1, output: 0.5, longContextThreshold: 100_000, longContext: { input: 0.5, output: 2.5 } },
-  "claude-sonnet-5-5": { input: 2, output: 10 },
-  "claude-opus-5-5": { input: 4, output: 20 },
+  "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.1, longContextThreshold: 100_000, longContext: { input: 0.5, output: 2.5 } },
+  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.05 },
+  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.05 },
 };
 
-// Multipliers on the input price for 5-minute cache writes and cache reads.
+// Multiplier on the input price for 5-minute cache writes.
 const CACHE_WRITE = 1.25;
-const CACHE_READ = 0.1;
 
 /** USD cost of one request, or null for a model without a known price. */
 export function costUsd(model: string, usage: TokenUsage): number | null {
@@ -42,7 +43,7 @@ export function costUsd(model: string, usage: TokenUsage): number | null {
   const dollars =
     usage.inputTokens * rates.input +
     usage.cacheCreationInputTokens * rates.input * CACHE_WRITE +
-    usage.cacheReadInputTokens * rates.input * CACHE_READ +
+    usage.cacheReadInputTokens * rates.input * price.cacheRead +
     usage.outputTokens * rates.output;
   return dollars / 1_000_000;
 }

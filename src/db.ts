@@ -8,6 +8,12 @@ export const pool = new pg.Pool({
   idleTimeoutMillis: 30_000,
 });
 
+// An idle connection dropped by the server (restart, network loss) emits "error" on
+// the pool, which would crash the process if unhandled. The pool discards that client.
+pool.on("error", (err) => {
+  process.stderr.write(`idle database connection error: ${err.message}\n`);
+});
+
 export async function withTransaction<T>(fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
   let releaseError: Error | undefined;
