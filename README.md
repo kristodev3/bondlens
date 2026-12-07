@@ -73,7 +73,7 @@ Latest full run (26 November 2026, `claude-haiku-5-5`, `voyage-4-lite`):
 
 | Metric | Result |
 | --- | --- |
-| Answer accuracy | 25/25 (100%) |
+| Answer accuracy | 24/25 in the full run; 25/25 after accepting one more spelling |
 | Citation accuracy | 25/25 (100%) |
 | Tool accuracy | 2/2 |
 | Not-found accuracy | 3/3 |
@@ -81,7 +81,7 @@ Latest full run (26 November 2026, `claude-haiku-5-5`, `voyage-4-lite`):
 | Claude cost | $0.052 for 28 questions, about $0.002 per question |
 | Claude latency, p50 | 5.6 s |
 
-The full run scored 24/25 on answers: the leverage covenant answer said "5 banding 1", a correct spelling the dataset did not list. The dataset now accepts it and that case passes. End-to-end latency is dominated by waits for the Voyage free tier (3 requests per minute), so it is not reported as a product number.
+The one miss in the full run was the leverage covenant answer, which said "5 banding 1", a correct spelling the dataset did not list. The dataset now accepts it and that case passes. End-to-end latency is dominated by waits for the Voyage free tier (3 requests per minute), so it is not reported as a product number.
 
 ## Design decisions and trade-offs
 
@@ -97,6 +97,7 @@ The full run scored 24/25 on answers: the leverage covenant answer said "5 bandi
 
 ## Known limitations
 
+- There is no authentication. Anyone who can reach the server can upload, rename, delete, and read documents, and the server listens on all network interfaces. Rate limits and the daily Claude cost cap restrain spending but are not access control, so put it behind access control before exposing it.
 - Coupon dates are generated backward from the maturity date, so a bond with an irregular last period (for example Seri A in the eval prospectus: coupons on the 20th, maturity on 27 May) gets a wrong schedule.
 - Each question is answered on its own; there is no conversation memory between questions.
 - On the Voyage free tier, ingesting a 300-page prospectus takes about 25 minutes, and a question that triggers follow-up searches can take a minute.
